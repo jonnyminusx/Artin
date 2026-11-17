@@ -1,0 +1,7 @@
+build*/
+CMakeUserPresets.json
+.DS_Store
+node_modules/
+ui/dist/
+*.tsbuildinfo
+.cache/
