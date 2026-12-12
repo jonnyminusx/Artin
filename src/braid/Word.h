@@ -3,13 +3,15 @@
 #include "Constants.h"
 #include "Crossing.h"
 
+#include <array>
+#include <cstddef>
+#include <optional>
 #include <span>
 
 namespace braid
 {
 
 class Arrangement;
-class Crossing;
 
 class Word
 {

@@ -3,6 +3,7 @@
 #include "Constants.h"
 
 #include <array>
+#include <cstdint>
 
 namespace braid
 {

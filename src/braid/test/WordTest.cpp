@@ -3,6 +3,8 @@
 #include "braid/Crossing.h"
 #include "braid/Word.h"
 
+#include <vector>
+
 namespace braid
 {
 

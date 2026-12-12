@@ -1,10 +1,13 @@
 #include "Arrangement.h"
 
+#include "Constants.h"
 #include "Crossing.h"
 #include "Word.h"
 
 #include <cassert>
+#include <cstddef>
 #include <numeric>
+#include <utility>
 
 namespace braid
 {

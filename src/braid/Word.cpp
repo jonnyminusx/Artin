@@ -4,9 +4,11 @@
 #include "Constants.h"
 #include "Crossing.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 namespace braid
 {
