@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath> // IWYU pragma: keep
 #include <cstdint>
 #include <cstdlib>
 #include <ostream>
