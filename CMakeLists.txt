@@ -10,6 +10,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 
 set(JAPE_SOURCE_DIR "" CACHE PATH "Path to a local Jape engine checkout (default: pinned tag)")
+option(ENABLE_SANITIZERS "Build tests with ASan and UBSan" OFF)
 
 if (CMAKE_SYSTEM_NAME STREQUAL "WASI")
     add_compile_options(-fno-exceptions)
@@ -48,6 +49,7 @@ FetchContent_MakeAvailable(clap-helpers)
 # ─── Artin sources ────────────────────────────────────────────────────────────
 file(GLOB_RECURSE SEQUENCE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/sequence/*.cpp")
 file(GLOB_RECURSE BRAID_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/braid/*.cpp")
+list(FILTER BRAID_SOURCES EXCLUDE REGEX "/test/")
 file(GLOB_RECURSE PLUGIN_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/*.cpp")
 
 # ─── UI (Vite single-file build embedded into the module) ─────────────────────
@@ -55,13 +57,17 @@ set(UI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/ui")
 set(UI_HTML "${UI_DIR}/dist/index.html")
 set(UI_EMBEDDED_CPP "${CMAKE_BINARY_DIR}/generated/UiResources.cpp")
 
-file(GLOB_RECURSE UI_SOURCES CONFIGURE_DEPENDS "${UI_DIR}/src/*" "${UI_DIR}/index.html" "${UI_DIR}/vite.config.ts" "${UI_DIR}/tsconfig.json")
+file(GLOB_RECURSE UI_SOURCES CONFIGURE_DEPENDS "${UI_DIR}/src/*")
 
 add_custom_command(
     OUTPUT "${UI_HTML}"
     COMMAND npm run build
     WORKING_DIRECTORY "${UI_DIR}"
-    DEPENDS ${UI_SOURCES} "${UI_DIR}/package.json"
+    DEPENDS ${UI_SOURCES}
+        "${UI_DIR}/index.html"
+        "${UI_DIR}/vite.config.ts"
+        "${UI_DIR}/tsconfig.json"
+        "${UI_DIR}/package.json"
     COMMENT "Building UI..."
     VERBATIM
 )
@@ -76,6 +82,7 @@ add_custom_command(
 
 # ─── Plugin ───────────────────────────────────────────────────────────────────
 set(ARTIN_SOURCES
+    ${BRAID_SOURCES}
     ${PLUGIN_SOURCES}
     ${UI_EMBEDDED_CPP}
 )
@@ -96,3 +103,40 @@ endif ()
 
 target_include_directories(${ARTIN_TARGET} PRIVATE src)
 target_link_libraries(${ARTIN_TARGET} PRIVATE clap clap-helpers)
+
+include(CTest)
+if (BUILD_TESTING AND NOT ARTIN_IS_WASM)
+    FetchContent_Declare(
+        doctest
+        GIT_REPOSITORY https://github.com/doctest/doctest.git
+        GIT_TAG v2.5.3
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_MakeAvailable(doctest)
+    FetchContent_GetProperties(doctest SOURCE_DIR ARTIN_DOCTEST_SOURCE_DIR)
+
+    add_executable(BraidTests
+        src/braid/test/WordTest.cpp
+        src/braid/Word.cpp
+        src/braid/Arrangement.cpp
+    )
+    target_include_directories(BraidTests PRIVATE src)
+    target_link_libraries(BraidTests PRIVATE doctest::doctest_with_main)
+
+    if (ENABLE_SANITIZERS)
+        set(kSanitizerFlags -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+        target_compile_options(BraidTests PRIVATE ${kSanitizerFlags})
+        target_link_options(BraidTests PRIVATE -fsanitize=address,undefined)
+    endif()
+
+    include("${ARTIN_DOCTEST_SOURCE_DIR}/scripts/cmake/doctest.cmake")
+    doctest_discover_tests(BraidTests)
+
+    add_custom_target(check ALL
+        COMMAND "${CMAKE_CTEST_COMMAND}" --output-on-failure
+        DEPENDS BraidTests
+        WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+        USES_TERMINAL
+        VERBATIM
+    )
+endif()

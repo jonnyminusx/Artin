@@ -1,0 +1,5 @@
+[
+  { "include": [ "@\"clap/.*\\.h\"", "private", "<clap/clap.h>", "public" ] },
+  { "include": [ "<_string.h>", "private", "<cstring>", "public" ] },
+  { "include": [ "<_stdlib.h>", "private", "<cstdlib>", "public" ] }
+]

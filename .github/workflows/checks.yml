@@ -1,0 +1,58 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install C++ tools
+        run: |
+          brew install llvm include-what-you-use
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+
+      - name: Install UI dependencies
+        run: npm ci
+        working-directory: ui
+
+      - name: Configure
+        run: cmake -S . -B build -DBUILD_TESTING=ON -DENABLE_SANITIZERS=ON
+        env:
+          CC: clang
+          CXX: clang++
+
+      - name: Build and test
+        run: |
+          cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure --no-tests=error
+        env:
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+
+      - name: Check clang-format
+        run: git ls-files -z -- 'src/**/*.cpp' 'src/**/*.h' | xargs -0 clang-format --dry-run --Werror
+
+      - name: Check clang-tidy
+        run: |
+          git ls-files -z -- 'src/**/*.cpp' |
+            xargs -0 clang-tidy -p build --quiet --header-filter="$GITHUB_WORKSPACE/src/"
+
+      - name: Check include-what-you-use
+        run: |
+          iwyu_tool.py -p build "$GITHUB_WORKSPACE/src" -- \
+            -Xiwyu --error \
+            -Xiwyu "--mapping_file=$GITHUB_WORKSPACE/.iwyu.imp" \
+            -Xiwyu "--check_also=$GITHUB_WORKSPACE/src/*"
