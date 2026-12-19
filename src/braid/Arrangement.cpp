@@ -4,6 +4,7 @@
 #include "Crossing.h"
 #include "Word.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <numeric>
@@ -12,33 +13,80 @@
 namespace braid
 {
 
-Arrangement::Arrangement()
+namespace
 {
-    for (int strand = 0; strand < kMaxStrands; ++strand)
+
+void initialise(Arrangement::Array& arrangement) noexcept
+{
+    for (std::size_t strand = 0; strand < kMaxStrands; ++strand)
     {
-        arrangement_[strand] = strand;
+        arrangement[strand] = strand;
     }
 }
 
-void Arrangement::apply(const Crossing& crossing)
-{
-    assert(crossing.index() > 0);
+} // namespace
 
-    std::swap(arrangement_[crossing.index()], arrangement_[crossing.index() - 1]);
+Arrangement::Arrangement() noexcept
+{
+    initialise(arrangement_);
 }
 
-void Arrangement::apply(const Word& word)
+Arrangement::Arrangement(Array arrangement) noexcept
+    : arrangement_(std::move(arrangement))
+{
+    if (!isValid())
+    {
+        assert(!"Attempted to initialise an invalid arrangement. Reverting to pure permutation!");
+        initialise(arrangement_);
+    }
+}
+
+bool Arrangement::apply(const Crossing& crossing) noexcept
+{
+    if (crossing.index() >= kMaxStrands || crossing.index() == 0)
+    {
+        assert(!"Attempted to apply a crossing acting on strands beyond the upper limit!");
+        return false;
+    }
+
+    std::swap(arrangement_[crossing.index()], arrangement_[crossing.index() - 1]);
+    return true;
+}
+
+bool Arrangement::apply(const Word& word) noexcept
 {
     for (const Crossing& crossing : word.crossings())
     {
-        apply(crossing);
+        if (!apply(crossing))
+        {
+            return false;
+        }
     }
+
+    return true;
 }
 
-int Arrangement::order() const
+bool Arrangement::isValid() const noexcept
+{
+    // Check that every index appears exactly once.
+    std::array<bool, kMaxStrands> seen{};
+    for (const uint8_t strandId : arrangement_)
+    {
+        if (strandId >= kMaxStrands)
+        {
+            return false;
+        }
+
+        seen[strandId] = true;
+    }
+
+    return std::all_of(seen.begin(), seen.end(), [](bool value) { return value; });
+}
+
+int Arrangement::order() const noexcept
 {
     int order{1};
-    ArrangementArray seen{};
+    Array seen{};
     for (std::size_t i = 0; i < arrangement_.size(); ++i)
     {
         if (seen[i])
@@ -63,9 +111,20 @@ int Arrangement::order() const
     return order;
 }
 
-bool Arrangement::operator==(const Arrangement& rhs) const
+bool Arrangement::operator==(const Arrangement& rhs) const noexcept
 {
     return arrangement_ == rhs.arrangement_;
+}
+
+std::ostream& operator<<(std::ostream& os, const Arrangement& arrangement)
+{
+    os << '[';
+    for (std::size_t strand = 0; strand < arrangement.arrangement_.size(); ++strand)
+    {
+        os << (strand > 0 ? ", " : "") << static_cast<unsigned int>(arrangement.arrangement_[strand]);
+    }
+
+    return os << ']';
 }
 
 } // namespace braid

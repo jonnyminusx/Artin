@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <ostream>
 
 namespace braid
 {
@@ -14,18 +15,23 @@ class Word;
 class Arrangement
 {
   public:
-    Arrangement();
+    using Array = std::array<uint8_t, kMaxStrands>;
 
-    void apply(const Crossing& crossing);
-    void apply(const Word& word);
+    Arrangement(Array arrangement) noexcept;
+    Arrangement() noexcept;
 
-    int order() const;
+    bool apply(const Crossing& crossing) noexcept;
+    bool apply(const Word& word) noexcept;
 
-    bool operator==(const Arrangement& rhs) const;
+    bool isValid() const noexcept;
+    int order() const noexcept;
+
+    bool operator==(const Arrangement& rhs) const noexcept;
+
+    friend std::ostream& operator<<(std::ostream& os, const Arrangement& arrangement);
 
   private:
-    using ArrangementArray = std::array<uint8_t, kMaxStrands>;
-    ArrangementArray arrangement_;
+    Array arrangement_{};
 };
 
 } // namespace braid

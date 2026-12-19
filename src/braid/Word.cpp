@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <utility>
@@ -15,7 +16,7 @@ namespace braid
 
 Word::Word(const ConstCrossings crossings) noexcept
 {
-    assert(crossings.size() < kMaxLength && "Construction exceeded maximum length of crossings array. Silently truncating.");
+    assert(crossings.size() <= kMaxLength && "Construction exceeded maximum length of crossings array. Silently truncating.");
 
     const std::size_t effectiveLength{std::min(kMaxLength, crossings.size())};
     std::copy_n(crossings.begin(), effectiveLength, crossings_.begin());
@@ -104,12 +105,30 @@ bool Word::append(const Crossing& crossing) noexcept
 {
     if (length_ + 1 > kMaxLength)
     {
-        assert(!"Append exceeded maximum length of crossings array. Silently dropping.");
         return false;
     }
 
     crossings_[length_++] = crossing;
     return true;
+}
+
+bool Word::append(const ConstCrossings& crossings) noexcept
+{
+    bool success{true};
+    for (const auto& crossing : crossings)
+    {
+        if (!append(crossing))
+        {
+            success = false;
+        }
+    }
+
+    return success;
+}
+
+bool Word::append(const Word& word) noexcept
+{
+    return append(word.crossings());
 }
 
 Arrangement Word::permutation() const noexcept
@@ -119,7 +138,14 @@ Arrangement Word::permutation() const noexcept
     return arrangement;
 }
 
-std::optional<Word> Word::halfTwist(const int nStrands) noexcept
+Word Word::inverse() const noexcept
+{
+    Word inverseWord(*this);
+    inverseWord.invert();
+    return inverseWord;
+}
+
+std::optional<Word> Word::halfTwist(const std::size_t nStrands) noexcept
 {
     if (nStrands < 1 || nStrands > kMaxStrands)
     {
@@ -127,9 +153,9 @@ std::optional<Word> Word::halfTwist(const int nStrands) noexcept
     }
 
     Word halfTwist;
-    for (int i = 1; i < nStrands; ++i)
+    for (std::size_t i = 1; i < nStrands; ++i)
     {
-        for (int j = i; j > 0; --j)
+        for (std::size_t j = i; j > 0; --j)
         {
             halfTwist.append({static_cast<int8_t>(j)});
         }
