@@ -31,6 +31,8 @@ class Word
     void freelyReduce() noexcept;
     void removeHandles() noexcept;
     bool append(const Crossing& crossing) noexcept;
+    bool append(const ConstCrossings& crossings) noexcept;
+    bool append(const Word& word) noexcept;
 
     int writhe() const noexcept;
     bool isPure() const noexcept;
@@ -38,7 +40,7 @@ class Word
     Word inverse() const noexcept;
     Arrangement permutation() const noexcept;
 
-    static std::optional<Word> halfTwist(int nStrands) noexcept;
+    static std::optional<Word> halfTwist(std::size_t nStrands) noexcept;
 
   private:
     using CrossingsArray = std::array<Crossing, kMaxLength>;
