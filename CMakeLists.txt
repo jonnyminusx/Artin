@@ -116,6 +116,7 @@ if (BUILD_TESTING AND NOT ARTIN_IS_WASM)
     FetchContent_GetProperties(doctest SOURCE_DIR ARTIN_DOCTEST_SOURCE_DIR)
 
     add_executable(BraidTests
+        src/braid/test/ArrangementTest.cpp
         src/braid/test/WordTest.cpp
         src/braid/Word.cpp
         src/braid/Arrangement.cpp

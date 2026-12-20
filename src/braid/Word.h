@@ -40,6 +40,8 @@ class Word
     Word inverse() const noexcept;
     Arrangement permutation() const noexcept;
 
+    Word operator+(const Word& rhs) const noexcept;
+
     static std::optional<Word> halfTwist(std::size_t nStrands) noexcept;
 
   private:

@@ -5,7 +5,6 @@
 #include "Word.h"
 
 #include <algorithm>
-#include <cassert>
 #include <cstddef>
 #include <numeric>
 #include <utility>
@@ -24,6 +23,23 @@ void initialise(Arrangement::Array& arrangement) noexcept
     }
 }
 
+bool isValid(Arrangement::Array& arrangement) noexcept
+{
+    // Check that every index appears exactly once.
+    std::array<bool, kMaxStrands> seen{};
+    for (const uint8_t strandId : arrangement)
+    {
+        if (strandId >= kMaxStrands)
+        {
+            return false;
+        }
+
+        seen[strandId] = true;
+    }
+
+    return std::all_of(seen.begin(), seen.end(), [](bool value) { return value; });
+}
+
 } // namespace
 
 Arrangement::Arrangement() noexcept
@@ -34,9 +50,8 @@ Arrangement::Arrangement() noexcept
 Arrangement::Arrangement(Array arrangement) noexcept
     : arrangement_(std::move(arrangement))
 {
-    if (!isValid())
+    if (!isValid(arrangement_))
     {
-        assert(!"Attempted to initialise an invalid arrangement. Reverting to pure permutation!");
         initialise(arrangement_);
     }
 }
@@ -45,7 +60,6 @@ bool Arrangement::apply(const Crossing& crossing) noexcept
 {
     if (crossing.index() >= kMaxStrands || crossing.index() == 0)
     {
-        assert(!"Attempted to apply a crossing acting on strands beyond the upper limit!");
         return false;
     }
 
@@ -64,23 +78,6 @@ bool Arrangement::apply(const Word& word) noexcept
     }
 
     return true;
-}
-
-bool Arrangement::isValid() const noexcept
-{
-    // Check that every index appears exactly once.
-    std::array<bool, kMaxStrands> seen{};
-    for (const uint8_t strandId : arrangement_)
-    {
-        if (strandId >= kMaxStrands)
-        {
-            return false;
-        }
-
-        seen[strandId] = true;
-    }
-
-    return std::all_of(seen.begin(), seen.end(), [](bool value) { return value; });
 }
 
 int Arrangement::order() const noexcept
