@@ -145,6 +145,13 @@ Word Word::inverse() const noexcept
     return inverseWord;
 }
 
+Word Word::operator+(const Word& rhs) const noexcept
+{
+    Word result{*this};
+    result.append(rhs);
+    return result;
+}
+
 std::optional<Word> Word::halfTwist(const std::size_t nStrands) noexcept
 {
     if (nStrands < 1 || nStrands > kMaxStrands)

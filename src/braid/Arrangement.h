@@ -23,7 +23,6 @@ class Arrangement
     bool apply(const Crossing& crossing) noexcept;
     bool apply(const Word& word) noexcept;
 
-    bool isValid() const noexcept;
     int order() const noexcept;
 
     bool operator==(const Arrangement& rhs) const noexcept;
