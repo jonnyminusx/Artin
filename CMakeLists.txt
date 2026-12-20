@@ -117,6 +117,7 @@ if (BUILD_TESTING AND NOT ARTIN_IS_WASM)
 
     add_executable(BraidTests
         src/braid/test/ArrangementTest.cpp
+        src/braid/test/CrossingTest.cpp
         src/braid/test/WordTest.cpp
         src/braid/Word.cpp
         src/braid/Arrangement.cpp

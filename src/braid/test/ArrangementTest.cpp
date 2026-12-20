@@ -56,12 +56,14 @@ TEST_CASE("Applying Crossing to Arrangement")
     CAPTURE(testCase.crossing);
 
     Arrangement testArrangement{testCase.initialArrangement};
-    testArrangement.apply(testCase.crossing);
+    const bool appliedSuccesfully{testArrangement.apply(testCase.crossing)};
+    const bool expectedToApplySuccesfully{testCase.expectedArrangement != Arrangement{}};
 
+    CHECK(appliedSuccesfully == expectedToApplySuccesfully);
     CHECK(testArrangement == testCase.expectedArrangement);
 }
 
-TEST_CASE("Applying Crossing to Arrangement")
+TEST_CASE("Applying Word to Arrangement")
 {
     struct ApplyWordCase
     {
@@ -108,16 +110,16 @@ TEST_CASE("Applying half twist and full twist to Arrangement")
     const Arrangement halfTwistArrangement{{7, 6, 5, 4, 3, 2, 1, 0}};
     const Arrangement pureArrangement{};
 
-    Arrangement arrangment{};
+    Arrangement arrangement{};
 
-    arrangment.apply(halfTwist);
-    CHECK(arrangment == halfTwistArrangement);
+    CHECK(arrangement.apply(halfTwist));
+    CHECK(arrangement == halfTwistArrangement);
 
-    arrangment.apply(halfTwist);
-    CHECK(arrangment == pureArrangement);
+    CHECK(arrangement.apply(halfTwist));
+    CHECK(arrangement == pureArrangement);
 
-    arrangment.apply(fullTwist);
-    CHECK(arrangment == pureArrangement);
+    CHECK(arrangement.apply(fullTwist));
+    CHECK(arrangement == pureArrangement);
 }
 
 TEST_CASE("Calculating order of Arrangement")
@@ -139,11 +141,12 @@ TEST_CASE("Calculating order of Arrangement")
         OrderCase{{{1, 2, 3, 4, 5, 0, 6, 7}}, 6, "Single 6-cycle"},
         OrderCase{{{1, 2, 3, 4, 5, 6, 0, 7}}, 7, "Single 7-cycle"},
         OrderCase{{{1, 2, 3, 4, 5, 6, 7, 0}}, 8, "Single 8-cycle"},
-        OrderCase{{{1, 0, 3, 2, 4, 5, 6, 7}}, 2, "Two disjoing 2-cycles"},
+        OrderCase{{{1, 0, 3, 2, 4, 5, 6, 7}}, 2, "Two disjoint 2-cycles"},
         OrderCase{{{1, 2, 0, 4, 3, 5, 6, 7}}, 6, "3-cycle + 2-cycle. order = lcm(3, 2) = 6"},
         OrderCase{{{1, 2, 3, 0, 5, 4, 6, 7}}, 4, "4-cycle + 2-cycle. order = lcm(4, 2) = 4"},
         OrderCase{{{1, 2, 3, 0, 5, 6, 4, 7}}, 12, "4-cycle + 3-cycle. order = lcm(4, 3) = 12"},
-        OrderCase{{{1, 2, 0, 4, 5, 3, 6, 7}}, 3, "Two disjoing 3-cycles"}
+        OrderCase{{{1, 2, 0, 4, 5, 6, 7, 3}}, 15, "5-cycle + 3-cycle. order = lcm(5, 3) = 15"},
+        OrderCase{{{1, 2, 0, 4, 5, 3, 6, 7}}, 3, "Two disjoint 3-cycles"}
     );
 
     CAPTURE(testCase.description);
