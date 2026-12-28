@@ -46,6 +46,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(clap-helpers)
 
+FetchContent_Declare(
+    choc
+    GIT_REPOSITORY https://github.com/Tracktion/choc.git
+    GIT_TAG 80dac825ed75fc0d44dfe5cf79439f7b5344cbb4
+)
+FetchContent_MakeAvailable(choc)
+
 # ─── Artin sources ────────────────────────────────────────────────────────────
 file(GLOB_RECURSE SEQUENCE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/sequence/*.cpp")
 file(GLOB_RECURSE BRAID_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/braid/*.cpp")
@@ -90,6 +97,7 @@ set(ARTIN_SOURCES
 if (ARTIN_IS_WASM)
     set(ARTIN_TARGET artin_wclap)
     add_executable(${ARTIN_TARGET} ${ARTIN_SOURCES})
+    target_link_libraries(${ARTIN_TARGET} PRIVATE clap clap-helpers)
     set_target_properties(${ARTIN_TARGET} PROPERTIES OUTPUT_NAME artin SUFFIX ".wclap.wasm")
     target_link_options(${ARTIN_TARGET} PRIVATE
         -mexec-model=reactor
@@ -98,11 +106,16 @@ if (ARTIN_IS_WASM)
 else ()
     set(ARTIN_TARGET artin_clap)
     add_library(${ARTIN_TARGET} MODULE ${ARTIN_SOURCES})
+    target_link_libraries(${ARTIN_TARGET} PRIVATE clap clap-helpers choc)
     set_target_properties(${ARTIN_TARGET} PROPERTIES OUTPUT_NAME artin PREFIX "" SUFFIX ".clap")
+
+    if (APPLE)
+        find_library(WEBKIT_FRAMEWORK WebKit REQUIRED)
+        target_link_libraries(${ARTIN_TARGET} PRIVATE objc "${WEBKIT_FRAMEWORK}")
+    endif ()
 endif ()
 
 target_include_directories(${ARTIN_TARGET} PRIVATE src)
-target_link_libraries(${ARTIN_TARGET} PRIVATE clap clap-helpers)
 
 include(CTest)
 if (BUILD_TESTING AND NOT ARTIN_IS_WASM)
@@ -134,7 +147,7 @@ if (BUILD_TESTING AND NOT ARTIN_IS_WASM)
     include("${ARTIN_DOCTEST_SOURCE_DIR}/scripts/cmake/doctest.cmake")
     doctest_discover_tests(BraidTests)
 
-    add_custom_target(check ALL
+    add_custom_target(check
         COMMAND "${CMAKE_CTEST_COMMAND}" --output-on-failure
         DEPENDS BraidTests
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
